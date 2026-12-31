@@ -1,0 +1,170 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Portal | Smart School</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#202b3c}
+header{background:#172554;color:white;padding:18px 25px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;font-size:20px}
+button{border:0;border-radius:7px;padding:10px 16px;cursor:pointer;background:#2563eb;color:white}
+.logout{background:#dc2626}
+.container{max-width:1100px;margin:30px auto;padding:0 18px}
+.card{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 15px #0000000c;margin-bottom:20px}
+.login{max-width:420px;margin:70px auto}
+input{width:100%;padding:12px;margin:9px 0 15px;border:1px solid #d1d5db;border-radius:7px}
+label{font-weight:bold;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+.stat{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 15px #0000000c}
+.stat h3{font-size:14px;color:#64748b;margin:0 0 12px}
+.stat p{font-size:22px;font-weight:bold;margin:0}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb}
+th{background:#f8fafc}
+.hidden{display:none}
+#message{color:#dc2626;margin-top:12px}
+</style>
+</head>
+<body><header>
+<h2>Smart School | Teacher Portal</h2>
+<button class="logout hidden" id="logoutBtn">Logout</button>
+</header><div class="container"><div class="card login" id="loginBox">
+<h2>Teacher Login</h2>
+<p>Login to access your teacher dashboard.</p>
+<label>Email Address</label>
+<input type="email" id="email" placeholder="Enter your email">
+<label>Password</label>
+<input type="password" id="password" placeholder="Enter your password">
+<button id="loginBtn" style="width:100%">Login</button>
+<p id="message"></p>
+</div><div id="dashboard" class="hidden">
+<div class="card">
+<h2>Welcome, <span id="teacherName">Teacher</span></h2>
+<p>Your personal teacher dashboard.</p>
+</div><div class="grid">
+<div class="stat"><h3>Employee Code</h3><p id="employeeCode">-</p></div>
+<div class="stat"><h3>Subject</h3><p id="subject">-</p></div>
+<div class="stat"><h3>Account Status</h3><p id="status">-</p></div>
+</div><div class="card">
+<h2>My Profile</h2>
+<table>
+<tr><th>Name</th><td id="profileName">-</td></tr>
+<tr><th>Email</th><td id="profileEmail">-</td></tr>
+<tr><th>Phone</th><td id="profilePhone">-</td></tr>
+<tr><th>Joining Date</th><td id="joiningDate">-</td></tr>
+</table>
+</div><div class="card">
+<h2>My Attendance</h2>
+<p>Teacher attendance records</p>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Date</th><th>Status</th><th>Remarks</th></tr></thead>
+<tbody id="attendanceRows">
+<tr><td colspan="3">Loading attendance...</td></tr>
+</tbody>
+</table>
+</div>
+</div></div>
+</div><script>
+const SUPABASE_URL = "https://patoieriokgofuldetbv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OeIM3lcjX9qhlb8WQX1nrg_SS7erhXY";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+async function loadDashboard(user){
+  const {data:profile,error:profileError} = await db
+    .from("profiles")
+    .select("full_name,email,role")
+    .eq("id",user.id)
+    .single();
+
+  if(profileError || !profile || profile.role !== "teacher"){
+    throw new Error("Teacher profile nahi mila ya account ka role teacher nahi hai.");
+  }
+
+  const {data:teacher,error:teacherError} = await db
+    .from("teachers")
+    .select("*")
+    .eq("user_id",user.id)
+    .single();
+
+  if(teacherError || !teacher){
+    throw new Error("Teacher record nahi mila. Admin se rabta karein.");
+  }
+
+  $("teacherName").textContent = teacher.full_name || profile.full_name || "Teacher";
+  $("employeeCode").textContent = teacher.employee_code || "-";
+  $("subject").textContent = teacher.subject || "-";
+  $("status").textContent = teacher.status || "-";
+  $("profileName").textContent = teacher.full_name || profile.full_name || "-";
+  $("profileEmail").textContent = teacher.email || profile.email || "-";
+  $("profilePhone").textContent = teacher.phone || "-";
+  $("joiningDate").textContent = teacher.joining_date || "-";
+
+  const {data:attendance,error:attendanceError} = await db
+    .from("teacher_attendance")
+    .select("attendance_date,status,remarks")
+    .eq("teacher_id",teacher.id)
+    .order("attendance_date",{ascending:false});
+
+  if(attendanceError){
+    $("attendanceRows").innerHTML =
+      '<tr><td colspan="3">Attendance access abhi configure nahi hai.</td></tr>';
+  }else if(!attendance || attendance.length===0){
+    $("attendanceRows").innerHTML =
+      '<tr><td colspan="3">Abhi attendance record available nahi hai.</td></tr>';
+  }else{
+    $("attendanceRows").innerHTML = attendance.map(a=>`
+      <tr>
+        <td>${a.attendance_date || "-"}</td>
+        <td>${a.status || "-"}</td>
+        <td>${a.remarks || "-"}</td>
+      </tr>`).join("");
+  }
+
+  $("loginBox").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+}
+
+async function checkSession(){
+  const {data:{session}} = await db.auth.getSession();
+  if(session){
+    try{
+      await loadDashboard(session.user);
+    }catch(e){
+      $("message").textContent=e.message;
+    }
+  }
+}
+
+$("loginBtn").addEventListener("click",async()=>{
+  $("message").textContent="Logging in...";
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+
+  if(error){
+    $("message").textContent=error.message;
+    return;
+  }
+
+  try{
+    await loadDashboard(data.user);
+  }catch(e){
+    $("message").textContent=e.message;
+  }
+});
+
+$("logoutBtn").addEventListener("click",async()=>{
+  await db.auth.signOut();
+  location.reload();
+});
+
+checkSession();
+</script></body>
+</html>
