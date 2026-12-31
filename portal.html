@@ -2,938 +2,424 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>School Management System | Admin Portal</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Management - Admin Portal</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-
 <style>
-:root {
-  --primary: #3157d5;
-  --dark: #17213b;
-  --bg: #f4f6fb;
-  --white: #fff;
-  --text: #26334d;
-  --muted: #77829a;
-  --border: #e4e8f0;
-  --danger: #d94343;
-  --success: #16875d;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-}
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-.hidden { display: none !important; }
-
-.login-wrap {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-.login-card {
-  width: 100%;
-  max-width: 410px;
-  background: white;
-  padding: 32px;
-  border-radius: 15px;
-  box-shadow: 0 10px 35px #1b2b4b12;
-}
-.login-card h2 { margin-top: 0; }
-.login-card input {
-  width: 100%;
-  padding: 13px;
-  margin: 9px 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.primary-btn {
-  background: var(--primary);
-  color: white;
-  border: 0;
-  border-radius: 8px;
-  padding: 11px 17px;
-}
-.login-card .primary-btn { width: 100%; margin-top: 12px; }
-.message { margin-top: 12px; font-size: 14px; color: var(--danger); }
-
-.layout { display: flex; min-height: 100vh; }
-.sidebar {
-  width: 245px;
-  background: var(--dark);
-  color: white;
-  padding: 22px 14px;
-  flex-shrink: 0;
-}
-.brand {
-  font-size: 19px;
-  font-weight: bold;
-  padding: 8px 10px 25px;
-}
-.sidebar button {
-  width: 100%;
-  display: block;
-  text-align: left;
-  color: #dce4fa;
-  background: transparent;
-  border: 0;
-  padding: 12px;
-  margin: 3px 0;
-  border-radius: 7px;
-}
-.sidebar button:hover, .sidebar button.active {
-  background: #ffffff1c;
-  color: white;
-}
-.sidebar .logout { color: #ffaaaa; margin-top: 25px; }
-
-.main { flex: 1; min-width: 0; padding: 25px; }
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 25px;
-}
-.topbar h1 { font-size: 25px; margin: 0; }
-.user-label { color: var(--muted); font-size: 13px; }
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(130px, 1fr));
-  gap: 15px;
-  margin-bottom: 24px;
-}
-.card {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-.card p { margin: 0 0 12px; color: var(--muted); }
-.card h2 { margin: 0; font-size: 28px; }
-
-.panel {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 20px;
-}
-.panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 17px;
-}
-.panel-head h2 { margin: 0; font-size: 19px; }
-.toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
-.search {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  min-width: 220px;
-}
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; min-width: 650px; }
-th, td {
-  padding: 12px 10px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-th { color: var(--muted); background: #f8f9fc; }
-.action-btn {
-  border: 0;
-  border-radius: 6px;
-  padding: 7px 9px;
-  margin: 2px;
-  font-size: 12px;
-}
-.edit-btn { background: #e9efff; color: #3157d5; }
-.delete-btn { background: #ffeded; color: #c93636; }
-.approve-btn { background: #e5f7ef; color: #16875d; }
-.reject-btn { background: #fff0e8; color: #b95628; }
-
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  background: #10182c99;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 15px;
-  overflow-y: auto;
-}
-.modal-box {
-  background: white;
-  width: 100%;
-  max-width: 650px;
-  max-height: 92vh;
-  overflow-y: auto;
-  padding: 24px;
-  border-radius: 13px;
-}
-.modal-box h2 { margin-top: 0; }
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 13px;
-}
-.form-field { display: flex; flex-direction: column; gap: 6px; }
-.form-field.full { grid-column: 1 / -1; }
-.form-field label { font-size: 13px; font-weight: bold; }
-.form-field input, .form-field select, .form-field textarea {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: white;
-}
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.cancel-btn {
-  background: #edf0f6;
-  color: var(--text);
-  border: 0;
-  padding: 10px 15px;
-  border-radius: 7px;
-}
-.status { color: var(--muted); font-size: 13px; padding: 12px 0; }
-.error { color: var(--danger); }
-.empty { text-align: center; padding: 25px; color: var(--muted); }
-
-@media(max-width: 850px) {
-  .sidebar { width: 190px; }
-  .cards { grid-template-columns: repeat(2, 1fr); }
-}
-@media(max-width: 600px) {
-  .layout { display: block; }
-  .sidebar { width: 100%; padding: 12px; }
-  .brand { padding: 8px 8px 12px; }
-  .sidebar nav { display: flex; overflow-x: auto; gap: 5px; }
-  .sidebar button { width: auto; white-space: nowrap; }
-  .sidebar .logout { margin-top: 0; }
-  .main { padding: 15px; }
-  .cards { gap: 9px; }
-  .card { padding: 14px; }
-  .card h2 { font-size: 23px; }
-  .form-grid { grid-template-columns: 1fr; }
-  .form-field.full { grid-column: auto; }
-  .search { min-width: 100%; }
-}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6fb;color:#26334d}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{background:white;padding:30px;border-radius:14px;width:100%;max-width:400px}
+.login-card input{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:7px}
+.primary{background:#3157d5;color:white;border:0;border-radius:7px;padding:11px 16px}
+.login-card .primary{width:100%;margin-top:10px}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#17213b;color:white;padding:18px;flex-shrink:0}
+.brand{font-size:19px;font-weight:bold;margin:10px 5px 22px}
+.sidebar button{display:block;width:100%;text-align:left;padding:11px;margin:3px 0;border:0;border-radius:7px;background:none;color:#dce4fa}
+.sidebar button.active,.sidebar button:hover{background:#ffffff20;color:white}
+.sidebar .logout{color:#ffaaaa;margin-top:20px}
+.main{padding:24px;flex:1;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px}
+.topbar h1{font-size:24px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.card,.panel{background:white;border:1px solid #e4e8f0;border-radius:11px;padding:18px}
+.card p{color:#77829a;margin:0 0 10px}
+.card h2{margin:0;font-size:27px}
+.panel{margin-bottom:18px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.panel-head h2{font-size:18px;margin:0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.search{padding:10px;border:1px solid #ddd;border-radius:7px;min-width:200px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:11px 9px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+th{background:#f8f9fc;color:#77829a}
+.action{border:0;border-radius:5px;padding:7px 9px;margin:2px;font-size:12px}
+.edit{background:#e9efff;color:#3157d5}
+.del{background:#ffeded;color:#c93636}
+.approve{background:#e5f7ef;color:#16875d}
+.reject{background:#fff0e8;color:#b95628}
+.modal{position:fixed;inset:0;background:#10182c99;z-index:10;display:grid;place-items:center;padding:15px}
+.modal-box{background:white;width:100%;max-width:650px;max-height:92vh;overflow:auto;padding:23px;border-radius:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:13px;font-weight:bold}
+.field input,.field select,.field textarea{padding:10px;border:1px solid #ddd;border-radius:7px;width:100%;background:white}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.cancel{border:0;border-radius:7px;padding:10px 15px;background:#edf0f6}
+.status{font-size:13px;color:#77829a;padding:10px 0}
+.message{color:#d94343;font-size:13px;margin-top:10px}
+.empty{text-align:center;padding:22px;color:#77829a}
+.report-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+.report-box{padding:17px;border:1px solid #e4e8f0;border-radius:9px}
+.report-box h3{margin:0 0 10px;font-size:16px}
+.report-box p{margin:6px 0;color:#59657b}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.sidebar{width:190px}}
+@media(max-width:600px){.layout{display:block}.sidebar{width:100%;padding:10px}.brand{margin:8px}.sidebar nav{display:flex;overflow-x:auto;gap:4px}.sidebar button{white-space:nowrap;width:auto}.sidebar .logout{margin:5px}.main{padding:13px}.cards{gap:8px}.card{padding:12px}.form-grid,.report-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.search{min-width:100%}}
 </style>
 </head>
-
 <body>
 
-<!-- LOGIN -->
 <section id="loginScreen" class="login-wrap">
-  <div class="login-card">
-    <h2>School Admin Portal</h2>
-    <p>Login to manage your school.</p>
-    <form id="loginForm">
-      <input type="email" id="email" placeholder="Email address" required>
-      <input type="password" id="password" placeholder="Password" required>
-      <button class="primary-btn" type="submit">Login</button>
-    </form>
-    <div id="loginMessage" class="message"></div>
-  </div>
+<div class="login-card">
+<h2>School Admin Portal</h2>
+<p>Login to manage your school.</p>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Email address" required>
+<input id="password" type="password" placeholder="Password" required>
+<button class="primary">Login</button>
+</form>
+<div id="loginMessage" class="message"></div>
+</div>
 </section>
 
-<!-- ADMIN APP -->
 <section id="appScreen" class="layout hidden">
-  <aside class="sidebar">
-    <div class="brand">School Management</div>
-    <nav id="navigation">
-      <button class="active" data-page="dashboard">Dashboard</button>
-      <button data-page="students">Students</button>
-      <button data-page="admissions">Admissions</button>
-      <button data-page="teachers">Teachers</button>
-      <button data-page="classes">Classes</button>
-      <button data-page="academic_years">Academic Years</button>
-      <button data-page="attendance">Attendance</button>
-      <button data-page="fee_records">Fee Records</button>
-      <button data-page="exams">Exams</button>
-      <button data-page="results">Results</button>
-    </nav>
-    <button class="logout" id="logoutBtn">Logout</button>
-  </aside>
+<aside class="sidebar">
+<div class="brand">School Management</div>
+<nav id="navigation">
+<button class="active" data-page="dashboard">Dashboard</button>
+<button data-page="students">Students</button>
+<button data-page="admissions">Admissions</button>
+<button data-page="teachers">Teachers</button>
+<button data-page="classes">Classes</button>
+<button data-page="academic_years">Academic Years</button>
+<button data-page="attendance">Student Attendance</button>
+<button data-page="teacher_attendance">Teacher Attendance</button>
+<button data-page="fee_records">Fee Records</button>
+<button data-page="teacher_payroll">Teacher Payroll</button>
+<button data-page="exams">Exams</button>
+<button data-page="results">Results</button>
+<button data-page="reports">Reports</button>
+</nav>
+<button id="logoutBtn" class="logout">Logout</button>
+</aside>
 
-  <main class="main">
-    <header class="topbar">
-      <h1 id="pageTitle">Dashboard</h1>
-      <div class="user-label" id="userLabel">Administrator</div>
-    </header>
+<main class="main">
+<header class="topbar">
+<h1 id="pageTitle">Dashboard</h1>
+<span id="userLabel"></span>
+</header>
 
-    <div id="dashboardPage">
-      <div class="cards">
-        <div class="card"><p>Total Students</p><h2 id="countStudents">0</h2></div>
-        <div class="card"><p>Admissions</p><h2 id="countAdmissions">0</h2></div>
-        <div class="card"><p>Teachers</p><h2 id="countTeachers">0</h2></div>
-        <div class="card"><p>Classes</p><h2 id="countClasses">0</h2></div>
-      </div>
+<div id="dashboardPage">
+<div class="cards">
+<div class="card"><p>Total Students</p><h2 id="countStudents">0</h2></div>
+<div class="card"><p>Admissions</p><h2 id="countAdmissions">0</h2></div>
+<div class="card"><p>Teachers</p><h2 id="countTeachers">0</h2></div>
+<div class="card"><p>Classes</p><h2 id="countClasses">0</h2></div>
+</div>
+<div class="panel">
+<div class="panel-head"><h2>Recent Admissions</h2></div>
+<div class="table-wrap">
+<table><thead><tr><th>Applicant</th><th>Parent</th><th>Phone</th><th>Status</th></tr></thead>
+<tbody id="recentAdmissions"></tbody></table>
+</div>
+</div>
+</div>
 
-      <div class="panel">
-        <div class="panel-head"><h2>Recent Admissions</h2></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Applicant</th><th>Parent</th><th>Phone</th><th>Status</th></tr></thead>
-            <tbody id="recentAdmissions"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+<div id="modulePage" class="hidden">
+<div class="panel">
+<div class="panel-head">
+<h2 id="moduleHeading">Records</h2>
+<div class="toolbar">
+<input id="searchInput" class="search" placeholder="Search records..." type="search">
+<button id="addBtn" class="primary">+ Add New</button>
+</div>
+</div>
+<div id="tableStatus" class="status"></div>
+<div class="table-wrap">
+<table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+</div>
+</div>
+</div>
 
-    <div id="modulePage" class="hidden">
-      <div class="panel">
-        <div class="panel-head">
-          <h2 id="moduleHeading">Records</h2>
-          <div class="toolbar">
-            <input id="searchInput" class="search" type="search" placeholder="Search records...">
-            <button id="addBtn" class="primary-btn">+ Add New</button>
-          </div>
-        </div>
-        <div id="tableStatus" class="status"></div>
-        <div class="table-wrap">
-          <table>
-            <thead id="tableHead"></thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-  </main>
+<div id="reportsPage" class="hidden">
+<div class="panel">
+<div class="panel-head"><h2>School Reports</h2><button class="primary" onclick="loadReports()">Refresh Reports</button></div>
+<div id="reportContent" class="report-grid"></div>
+</div>
+</div>
+</main>
 </section>
 
-<!-- FORM MODAL -->
 <div id="recordModal" class="modal hidden">
-  <div class="modal-box">
-    <h2 id="formTitle">Add Record</h2>
-    <form id="recordForm">
-      <div id="formFields" class="form-grid"></div>
-      <div id="formMessage" class="message"></div>
-      <div class="modal-actions">
-        <button type="button" id="cancelBtn" class="cancel-btn">Cancel</button>
-        <button type="submit" class="primary-btn" id="saveBtn">Save Record</button>
-      </div>
-    </form>
-  </div>
+<div class="modal-box">
+<h2 id="formTitle">Add Record</h2>
+<form id="recordForm">
+<div id="formFields" class="form-grid"></div>
+<div id="formMessage" class="message"></div>
+<div class="modal-actions">
+<button type="button" id="cancelBtn" class="cancel">Cancel</button>
+<button type="submit" id="saveBtn" class="primary">Save Record</button>
+</div>
+</form>
+</div>
 </div>
 
 <script>
-const db = window.supabase.createClient(
-  window.SUPABASE_URL,
-  window.SUPABASE_PUBLISHABLE_KEY
-);
+const db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_PUBLISHABLE_KEY);
+let currentPage="dashboard",currentRows=[],lookupData={},editingId=null;
 
-let currentPage = "dashboard";
-let currentUser = null;
-let editingId = null;
-let currentRows = [];
-let lookupData = {};
-
-const modules = {
-  students: {
-    title: "Students",
-    table: "students",
-    columns: ["id","admission_number","full_name","date_of_birth","gender","class_id","parent_name","parent_phone","address","admission_date","status"],
-    fields: [
-      {name:"admission_number",label:"Admission Number",required:true},
-      {name:"full_name",label:"Student Name",required:true},
-      {name:"date_of_birth",label:"Date of Birth",type:"date"},
-      {name:"gender",label:"Gender",type:"select",options:["Male","Female","Other"]},
-      {name:"class_id",label:"Class",type:"lookup",lookup:"classes",display:"class_name"},
-      {name:"parent_name",label:"Parent Name"},
-      {name:"parent_phone",label:"Parent Phone"},
-      {name:"address",label:"Address",type:"textarea"},
-      {name:"admission_date",label:"Admission Date",type:"date"},
-      {name:"status",label:"Status",type:"select",options:["active","inactive"],default:"active"}
-    ]
-  },
-  admissions: {
-    title: "Admissions",
-    table: "admissions",
-    columns: ["id","applicant_name","date_of_birth","parent_name","parent_phone","requested_class","application_date","status","notes"],
-    fields: [
-      {name:"applicant_name",label:"Applicant Name",required:true},
-      {name:"date_of_birth",label:"Date of Birth",type:"date"},
-      {name:"parent_name",label:"Parent Name"},
-      {name:"parent_phone",label:"Parent Phone"},
-      {name:"requested_class",label:"Requested Class",type:"lookup",lookup:"classes",display:"class_name"},
-      {name:"application_date",label:"Application Date",type:"date"},
-      {name:"status",label:"Status",type:"select",options:["pending","approved","rejected"],default:"pending"},
-      {name:"notes",label:"Notes",type:"textarea"}
-    ]
-  },
-  teachers: {
-    title: "Teachers",
-    table: "teachers",
-    columns: ["id","employee_code","full_name","phone","email","subject","joining_date","status"],
-    fields: [
-      {name:"employee_code",label:"Employee Code",required:true},
-      {name:"full_name",label:"Full Name",required:true},
-      {name:"phone",label:"Phone"},
-      {name:"email",label:"Email",type:"email"},
-      {name:"subject",label:"Subject"},
-      {name:"joining_date",label:"Joining Date",type:"date"},
-      {name:"status",label:"Status",type:"select",options:["active","inactive"],default:"active"}
-    ]
-  },
-  classes: {
-    title: "Classes",
-    table: "classes",
-    columns: ["id","class_name","section","capacity","created_at"],
-    fields: [
-      {name:"class_name",label:"Class Name",required:true},
-      {name:"section",label:"Section"},
-      {name:"capacity",label:"Capacity",type:"number"}
-    ]
-  },
-  academic_years: {
-    title: "Academic Years",
-    table: "academic_years",
-    columns: ["id","year_name","start_date","end_date","is_active"],
-    fields: [
-      {name:"year_name",label:"Academic Year",required:true},
-      {name:"start_date",label:"Start Date",type:"date"},
-      {name:"end_date",label:"End Date",type:"date"},
-      {name:"is_active",label:"Active Year",type:"select",options:["true","false"],default:"true"}
-    ]
-  },
-  attendance: {
-    title: "Attendance",
-    table: "attendance",
-    columns: ["id","student_id","attendance_date","status","remarks"],
-    fields: [
-      {name:"student_id",label:"Student",type:"lookup",lookup:"students",display:"full_name",required:true},
-      {name:"attendance_date",label:"Attendance Date",type:"date",required:true},
-      {name:"status",label:"Status",type:"select",options:["present","absent","leave"],default:"present",required:true},
-      {name:"remarks",label:"Remarks",type:"textarea"}
-    ]
-  },
-  fee_records: {
-    title: "Fee Records",
-    table: "fee_records",
-    columns: ["id","student_id","amount","due_date","paid_amount","payment_date","status"],
-    fields: [
-      {name:"student_id",label:"Student",type:"lookup",lookup:"students",display:"full_name",required:true},
-      {name:"amount",label:"Total Amount",type:"number",required:true},
-      {name:"due_date",label:"Due Date",type:"date"},
-      {name:"paid_amount",label:"Paid Amount",type:"number",default:"0"},
-      {name:"payment_date",label:"Payment Date",type:"date"},
-      {name:"status",label:"Status",type:"select",options:["pending","partial","paid","overdue"],default:"pending"}
-    ]
-  },
-  exams: {
-    title: "Exams",
-    table: "exams",
-    columns: ["id","exam_name","class_id","exam_date","total_marks"],
-    fields: [
-      {name:"exam_name",label:"Exam Name",required:true},
-      {name:"class_id",label:"Class",type:"lookup",lookup:"classes",display:"class_name",required:true},
-      {name:"exam_date",label:"Exam Date",type:"date"},
-      {name:"total_marks",label:"Total Marks",type:"number"}
-    ]
-  },
-  results: {
-    title: "Results",
-    table: "results",
-    columns: ["id","exam_id","student_id","subject","obtained_marks"],
-    fields: [
-      {name:"exam_id",label:"Exam",type:"lookup",lookup:"exams",display:"exam_name",required:true},
-      {name:"student_id",label:"Student",type:"lookup",lookup:"students",display:"full_name",required:true},
-      {name:"subject",label:"Subject",required:true},
-      {name:"obtained_marks",label:"Obtained Marks",type:"number",required:true}
-    ]
-  }
+const modules={
+students:{title:"Students",table:"students",columns:["id","admission_number","full_name","date_of_birth","gender","class_id","parent_name","parent_phone","address","admission_date","status"],fields:[
+["admission_number","Admission Number","text",1],["full_name","Student Name","text",1],["date_of_birth","Date of Birth","date"],["gender","Gender","select",0,["Male","Female","Other"]],["class_id","Class","lookup",0,"classes","class_name"],["parent_name","Parent Name"],["parent_phone","Parent Phone"],["address","Address","textarea"],["admission_date","Admission Date","date"],["status","Status","select",0,["active","inactive"],"active"]]},
+admissions:{title:"Admissions",table:"admissions",columns:["id","applicant_name","date_of_birth","parent_name","parent_phone","requested_class","application_date","status","notes"],fields:[
+["applicant_name","Applicant Name","text",1],["date_of_birth","Date of Birth","date"],["parent_name","Parent Name"],["parent_phone","Parent Phone"],["requested_class","Requested Class","lookup",0,"classes","class_name"],["application_date","Application Date","date"],["status","Status","select",0,["pending","approved","rejected"],"pending"],["notes","Notes","textarea"]]},
+teachers:{title:"Teachers",table:"teachers",columns:["id","employee_code","full_name","phone","email","subject","joining_date","status"],fields:[
+["employee_code","Employee Code","text",1],["full_name","Full Name","text",1],["phone","Phone"],["email","Email","email"],["subject","Subject"],["joining_date","Joining Date","date"],["status","Status","select",0,["active","inactive"],"active"]]},
+classes:{title:"Classes",table:"classes",columns:["id","class_name","section","capacity","created_at"],fields:[
+["class_name","Class Name","text",1],["section","Section"],["capacity","Capacity","number"]]},
+academic_years:{title:"Academic Years",table:"academic_years",columns:["id","year_name","start_date","end_date","is_active"],fields:[
+["year_name","Academic Year","text",1],["start_date","Start Date","date"],["end_date","End Date","date"],["is_active","Active Year","select",0,["true","false"],"true"]]},
+attendance:{title:"Student Attendance",table:"attendance",columns:["id","student_id","attendance_date","status","remarks"],fields:[
+["student_id","Student","lookup",1,"students","full_name"],["attendance_date","Attendance Date","date",1],["status","Status","select",1,["present","absent","leave"],"present"],["remarks","Remarks","textarea"]]},
+teacher_attendance:{title:"Teacher Attendance",table:"teacher_attendance",columns:["id","teacher_id","attendance_date","status","remarks"],fields:[
+["teacher_id","Teacher","lookup",1,"teachers","full_name"],["attendance_date","Attendance Date","date",1],["status","Status","select",1,["present","absent","leave","late"],"present"],["remarks","Remarks","textarea"]]},
+fee_records:{title:"Fee Records",table:"fee_records",columns:["id","student_id","amount","due_date","paid_amount","payment_date","status"],fields:[
+["student_id","Student","lookup",1,"students","full_name"],["amount","Total Amount","number",1],["due_date","Due Date","date"],["paid_amount","Paid Amount","number",0,null,"0"],["payment_date","Payment Date","date"],["status","Status","select",0,["pending","partial","paid","overdue"],"pending"]]},
+teacher_payroll:{title:"Teacher Payroll",table:"teacher_payroll",columns:["id","teacher_id","salary_month","basic_salary","bonus","deductions","paid_amount","payment_date","status","notes"],fields:[
+["teacher_id","Teacher","lookup",1,"teachers","full_name"],["salary_month","Salary Month","date",1],["basic_salary","Basic Salary","number",1],["bonus","Bonus","number",0,null,"0"],["deductions","Deductions","number",0,null,"0"],["paid_amount","Paid Amount","number",0,null,"0"],["payment_date","Payment Date","date"],["status","Status","select",0,["pending","partial","paid"],"pending"],["notes","Notes","textarea"]]},
+exams:{title:"Exams",table:"exams",columns:["id","exam_name","class_id","exam_date","total_marks"],fields:[
+["exam_name","Exam Name","text",1],["class_id","Class","lookup",1,"classes","class_name"],["exam_date","Exam Date","date"],["total_marks","Total Marks","number"]]},
+results:{title:"Results",table:"results",columns:["id","exam_id","student_id","subject","obtained_marks"],fields:[
+["exam_id","Exam","lookup",1,"exams","exam_name"],["student_id","Student","lookup",1,"students","full_name"],["subject","Subject","text",1],["obtained_marks","Obtained Marks","number",1] ]}
 };
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[char]);
-}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function msg(id,text){document.getElementById(id).textContent=text;}
 
-function showMessage(element, message, isError = true) {
-  element.textContent = message;
-  element.style.color = isError ? "#d94343" : "#16875d";
-}
-
-async function checkSession() {
-  const {data, error} = await db.auth.getSession();
-  if (error) return;
-  if (data.session) await showApp(data.session.user);
-}
-
-async function showApp(user) {
-  const {data: profile, error} = await db
-    .from("profiles")
-    .select("full_name,email,role")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    alert("Profile error: " + error.message);
-    return;
-  }
-
-  if (!profile || profile.role !== "admin") {
-    await db.auth.signOut();
-    document.getElementById("loginMessage").textContent =
-      "This account is not assigned the admin role.";
-    return;
-  }
-
-  currentUser = user;
-  document.getElementById("loginScreen").classList.add("hidden");
-  document.getElementById("appScreen").classList.remove("hidden");
-  document.getElementById("userLabel").textContent =
-    profile.full_name || profile.email || "Administrator";
-
-  await loadDashboard();
-}
-
-document.getElementById("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const message = document.getElementById("loginMessage");
-  showMessage(message, "Signing in...", false);
-
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  const {data, error} = await db.auth.signInWithPassword({email,password});
-  if (error) {
-    showMessage(message, error.message);
-    return;
-  }
-  await showApp(data.user);
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();msg("loginMessage","Signing in...");
+const {data,error}=await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+if(error){msg("loginMessage",error.message);return;}
+await showApp(data.user);
 });
 
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-  await db.auth.signOut();
-  location.reload();
+async function showApp(user){
+const {data:p,error}=await db.from("profiles").select("full_name,email,role").eq("id",user.id).maybeSingle();
+if(error){msg("loginMessage",error.message);return;}
+if(!p||p.role!=="admin"){await db.auth.signOut();msg("loginMessage","This account is not assigned the admin role.");return;}
+loginScreen.classList.add("hidden");appScreen.classList.remove("hidden");
+userLabel.textContent=p.full_name||p.email||"Administrator";
+await loadDashboard();
+}
+
+async function checkSession(){
+const {data}=await db.auth.getSession();
+if(data.session)await showApp(data.session.user);
+}
+
+logoutBtn.onclick=async()=>{await db.auth.signOut();location.reload();};
+
+navigation.onclick=async e=>{
+const b=e.target.closest("[data-page]");if(!b)return;
+document.querySelectorAll("#navigation button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+currentPage=b.dataset.page;
+dashboardPage.classList.toggle("hidden",currentPage!=="dashboard");
+modulePage.classList.toggle("hidden",!modules[currentPage]);
+reportsPage.classList.toggle("hidden",currentPage!=="reports");
+pageTitle.textContent=currentPage==="dashboard"?"Dashboard":currentPage==="reports"?"Reports":modules[currentPage].title;
+if(modules[currentPage])await loadTable();
+if(currentPage==="dashboard")await loadDashboard();
+if(currentPage==="reports")await loadReports();
+};
+
+async function count(table){
+const {count,error}=await db.from(table).select("*",{count:"exact",head:true});
+if(error)throw error;return count||0;
+}
+
+async function loadDashboard(){
+try{
+const values=await Promise.all(["students","admissions","teachers","classes"].map(count));
+["countStudents","countAdmissions","countTeachers","countClasses"].forEach((id,i)=>document.getElementById(id).textContent=values[i]);
+const {data,error}=await db.from("admissions").select("applicant_name,parent_name,parent_phone,status").order("id",{ascending:false}).limit(5);
+if(error)throw error;
+recentAdmissions.innerHTML="";
+if(!data.length){recentAdmissions.innerHTML='<tr><td colspan="4" class="empty">No admissions found</td></tr>';return;}
+data.forEach(r=>{
+const tr=document.createElement("tr");
+[r.applicant_name,r.parent_name,r.parent_phone,r.status].forEach(v=>{const td=document.createElement("td");td.textContent=v||"-";tr.appendChild(td);});
+recentAdmissions.appendChild(tr);
 });
+}catch(e){alert("Dashboard error: "+e.message);}
+}
 
-document.getElementById("navigation").addEventListener("click", async e => {
-  const button = e.target.closest("button[data-page]");
-  if (!button) return;
+async function loadLookups(){
+lookupData={};
+for(const t of ["classes","students","teachers","exams"]){
+const {data,error}=await db.from(t).select("*").order("id").limit(1000);
+if(error)throw error;lookupData[t]=data||[];
+}
+}
 
-  document.querySelectorAll("#navigation button").forEach(b => b.classList.remove("active"));
-  button.classList.add("active");
+async function loadTable(){
+const cfg=modules[currentPage];moduleHeading.textContent=cfg.title;tableStatus.textContent="Loading...";
+const {data,error}=await db.from(cfg.table).select("*").order("id",{ascending:false});
+if(error){tableStatus.textContent="Error: "+error.message;return;}
+currentRows=data||[];renderTable();tableStatus.textContent=currentRows.length+" record(s) loaded.";
+}
 
-  currentPage = button.dataset.page;
-  document.getElementById("dashboardPage").classList.toggle("hidden", currentPage !== "dashboard");
-  document.getElementById("modulePage").classList.toggle("hidden", currentPage === "dashboard");
-  document.getElementById("pageTitle").textContent =
-    currentPage === "dashboard" ? "Dashboard" : modules[currentPage].title;
+function shown(col,val){
+if(val===null||val===undefined||val==="")return "-";
+let table=null,display=null;
+if(col==="class_id"||col==="requested_class"){table="classes";display="class_name";}
+if(col==="student_id"){table="students";display="full_name";}
+if(col==="teacher_id"){table="teachers";display="full_name";}
+if(col==="exam_id"){table="exams";display="exam_name";}
+if(table){const r=(lookupData[table]||[]).find(x=>String(x.id)===String(val));if(r)return r[display]||val;}
+return val;
+}
 
-  if (currentPage !== "dashboard") await loadTable();
-  else await loadDashboard();
+function renderTable(){
+const cfg=modules[currentPage],term=searchInput.value.toLowerCase();
+const rows=currentRows.filter(r=>cfg.columns.some(c=>String(shown(c,r[c])).toLowerCase().includes(term)));
+tableHead.innerHTML="<tr>"+cfg.columns.map(c=>"<th>"+esc(c.replaceAll("_"," "))+"</th>").join("")+"<th>Actions</th></tr>";
+tableBody.innerHTML="";
+if(!rows.length){tableBody.innerHTML='<tr><td colspan="'+(cfg.columns.length+1)+'" class="empty">No records found</td></tr>';return;}
+rows.forEach(r=>{
+const tr=document.createElement("tr");
+cfg.columns.forEach(c=>{const td=document.createElement("td");td.textContent=shown(c,r[c]);tr.appendChild(td);});
+const td=document.createElement("td");
+const edit=document.createElement("button");edit.className="action edit";edit.textContent="Edit";edit.onclick=()=>openForm(r);
+const del=document.createElement("button");del.className="action del";del.textContent="Delete";del.onclick=()=>deleteRecord(r.id);
+td.append(edit,del);
+if(currentPage==="admissions"&&r.status!=="approved"){
+const a=document.createElement("button");a.className="action approve";a.textContent="Approve";a.onclick=()=>approveAdmission(r);td.appendChild(a);
+}
+if(currentPage==="admissions"&&r.status!=="rejected"){
+const a=document.createElement("button");a.className="action reject";a.textContent="Reject";a.onclick=()=>changeAdmission(r.id,"rejected");td.appendChild(a);
+}
+tr.appendChild(td);tableBody.appendChild(tr);
 });
-
-async function getCount(table) {
-  const {count,error} = await db.from(table).select("*",{count:"exact",head:true});
-  if (error) throw error;
-  return count || 0;
 }
 
-async function loadDashboard() {
-  try {
-    const [students, admissions, teachers, classes] = await Promise.all([
-      getCount("students"), getCount("admissions"),
-      getCount("teachers"), getCount("classes")
-    ]);
-
-    document.getElementById("countStudents").textContent = students;
-    document.getElementById("countAdmissions").textContent = admissions;
-    document.getElementById("countTeachers").textContent = teachers;
-    document.getElementById("countClasses").textContent = classes;
-
-    const {data,error} = await db
-      .from("admissions")
-      .select("applicant_name,parent_name,parent_phone,status")
-      .order("id",{ascending:false})
-      .limit(5);
-
-    if (error) throw error;
-
-    const tbody = document.getElementById("recentAdmissions");
-    tbody.innerHTML = "";
-
-    if (!data.length) {
-      tbody.innerHTML = '<tr><td colspan="4" class="empty">No admissions found.</td></tr>';
-      return;
-    }
-
-    data.forEach(row => {
-      const tr = document.createElement("tr");
-      [row.applicant_name,row.parent_name,row.parent_phone,row.status].forEach(value => {
-        const td = document.createElement("td");
-        td.textContent = value || "-";
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-  } catch(error) {
-    alert("Dashboard error: " + error.message);
-  }
-}
-
-async function loadTable() {
-  const config = modules[currentPage];
-  document.getElementById("moduleHeading").textContent = config.title;
-  document.getElementById("tableStatus").textContent = "Loading records...";
-
-  let query = db.from(config.table).select("*").order("id",{ascending:false});
-  const {data,error} = await query;
-
-  if (error) {
-    document.getElementById("tableStatus").textContent = "Error: " + error.message;
-    return;
-  }
-
-  currentRows = data || [];
-  renderTable();
-  document.getElementById("tableStatus").textContent =
-    currentRows.length + " record(s) loaded.";
-}
-
-function displayValue(column, value) {
-  if (value === null || value === undefined || value === "") return "-";
-
-  const lookups = {
-    class_id: lookupData.classes,
-    requested_class: lookupData.classes,
-    student_id: lookupData.students,
-    exam_id: lookupData.exams
-  };
-
-  if (lookups[column]) {
-    const match = lookups[column].find(item => String(item.id) === String(value));
-    if (match) {
-      return column === "exam_id"
-        ? match.exam_name
-        : (match.full_name || match.class_name || value);
-    }
-  }
-  return value;
-}
-
-function renderTable() {
-  const config = modules[currentPage];
-  const search = document.getElementById("searchInput").value.toLowerCase();
-
-  const filtered = currentRows.filter(row =>
-    config.columns.some(col => String(displayValue(col,row[col])).toLowerCase().includes(search))
-  );
-
-  document.getElementById("tableHead").innerHTML =
-    "<tr>" + config.columns.map(c => `<th>${escapeHTML(c.replaceAll("_"," "))}</th>`).join("") +
-    "<th>Actions</th></tr>";
-
-  const tbody = document.getElementById("tableBody");
-  tbody.innerHTML = "";
-
-  if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="${config.columns.length + 1}" class="empty">No records found.</td></tr>`;
-    return;
-  }
-
-  filtered.forEach(row => {
-    const tr = document.createElement("tr");
-
-    config.columns.forEach(col => {
-      const td = document.createElement("td");
-      td.textContent = displayValue(col,row[col]);
-      tr.appendChild(td);
-    });
-
-    const actions = document.createElement("td");
-
-    const edit = document.createElement("button");
-    edit.className = "action-btn edit-btn";
-    edit.textContent = "Edit";
-    edit.addEventListener("click", () => openForm(row));
-
-    const del = document.createElement("button");
-    del.className = "action-btn delete-btn";
-    del.textContent = "Delete";
-    del.addEventListener("click", () => deleteRecord(row.id));
-
-    actions.append(edit,del);
-
-    if (currentPage === "admissions" && row.status !== "approved") {
-      const approve = document.createElement("button");
-      approve.className = "action-btn approve-btn";
-      approve.textContent = "Approve";
-      approve.addEventListener("click", () => approveAdmission(row));
-      actions.appendChild(approve);
-    }
-
-    if (currentPage === "admissions" && row.status !== "rejected") {
-      const reject = document.createElement("button");
-      reject.className = "action-btn reject-btn";
-      reject.textContent = "Reject";
-      reject.addEventListener("click", () => updateAdmissionStatus(row.id,"rejected"));
-      actions.appendChild(reject);
-    }
-
-    tr.appendChild(actions);
-    tbody.appendChild(tr);
-  });
-}
-
-async function loadLookups() {
-  const tables = ["classes","students","exams"];
-  lookupData = {};
-
-  for (const table of tables) {
-    const {data,error} = await db.from(table).select("*").order("id").limit(1000);
-    if (error) throw error;
-    lookupData[table] = data || [];
-  }
-}
-
-function openForm(row = null) {
-  editingId = row ? row.id : null;
-  const config = modules[currentPage];
-
-  document.getElementById("formTitle").textContent =
-    editingId ? "Edit " + config.title : "Add " + config.title;
-  document.getElementById("formMessage").textContent = "";
-
-  const fields = document.getElementById("formFields");
-  fields.innerHTML = "";
-
-  config.fields.forEach(field => {
-    const wrap = document.createElement("div");
-    wrap.className = "form-field" + (field.type === "textarea" ? " full" : "");
-
-    const label = document.createElement("label");
-    label.textContent = field.label;
-    wrap.appendChild(label);
-
-    let input;
-
-    if (field.type === "select" || field.type === "lookup") {
-      input = document.createElement("select");
-      const empty = document.createElement("option");
-      empty.value = "";
-      empty.textContent = "Select " + field.label;
-      input.appendChild(empty);
-
-      let options = field.options || [];
-
-      if (field.type === "lookup") {
-        options = lookupData[field.lookup] || [];
-        options.forEach(item => {
-          const option = document.createElement("option");
-          option.value = item.id;
-          option.textContent = item[field.display] || ("Record " + item.id);
-          input.appendChild(option);
-        });
-      } else {
-        options.forEach(value => {
-          const option = document.createElement("option");
-          option.value = value;
-          option.textContent = value;
-          input.appendChild(option);
-        });
-      }
-    } else if (field.type === "textarea") {
-      input = document.createElement("textarea");
-      input.rows = 3;
-    } else {
-      input = document.createElement("input");
-      input.type = field.type || "text";
-    }
-
-    input.name = field.name;
-    input.id = "field_" + field.name;
-    input.required = !!field.required;
-
-    if (row && row[field.name] !== null && row[field.name] !== undefined) {
-      input.value = row[field.name];
-    } else if (field.default !== undefined) {
-      input.value = field.default;
-    }
-
-    wrap.appendChild(input);
-    fields.appendChild(wrap);
-  });
-
-  document.getElementById("recordModal").classList.remove("hidden");
-}
-
-function closeForm() {
-  document.getElementById("recordModal").classList.add("hidden");
-  document.getElementById("recordForm").reset();
-  editingId = null;
-}
-
-document.getElementById("addBtn").addEventListener("click", async () => {
-  try {
-    await loadLookups();
-    openForm();
-  } catch(error) {
-    alert("Could not load dropdown data: " + error.message);
-  }
+async function openForm(row=null){
+try{await loadLookups();}catch(e){alert(e.message);return;}
+editingId=row?row.id:null;
+formTitle.textContent=(editingId?"Edit ":"Add ")+modules[currentPage].title;
+formFields.innerHTML="";formMessage.textContent="";
+modules[currentPage].fields.forEach(f=>{
+const [name,label,type="text",required=0,options,defaultValue]=f;
+const wrap=document.createElement("div");wrap.className="field"+(type==="textarea"?" full":"");
+const lab=document.createElement("label");lab.textContent=label;wrap.appendChild(lab);
+let input;
+if(type==="select"||type==="lookup"){
+input=document.createElement("select");
+const first=new Option("Select "+label,"");input.add(first);
+const opts=type==="lookup"?(lookupData[options]||[]):options;
+opts.forEach(o=>{
+if(type==="lookup")input.add(new Option(o[f[5]]||("Record "+o.id),o.id));
+else input.add(new Option(o,o));
 });
-
-document.getElementById("cancelBtn").addEventListener("click", closeForm);
-document.getElementById("searchInput").addEventListener("input", renderTable);
-
-document.getElementById("recordForm").addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const config = modules[currentPage];
-  const payload = {};
-
-  for (const field of config.fields) {
-    const input = document.getElementById("field_" + field.name);
-    let value = input.value;
-
-    if (field.required && !value.trim()) {
-      showMessage(document.getElementById("formMessage"), field.label + " is required.");
-      input.focus();
-      return;
-    }
-
-    if (value === "") {
-      payload[field.name] = null;
-    } else if (field.type === "number" || field.type === "lookup") {
-      const number = Number(value);
-      if (!Number.isFinite(number)) {
-        showMessage(document.getElementById("formMessage"), "Invalid number in " + field.label);
-        input.focus();
-        return;
-      }
-      payload[field.name] = number;
-    } else if (field.name === "is_active") {
-      payload[field.name] = value === "true";
-    } else {
-      payload[field.name] = value;
-    }
-  }
-
-  const saveButton = document.getElementById("saveBtn");
-  saveButton.disabled = true;
-  saveButton.textContent = "Saving...";
-
-  try {
-    let result;
-
-    if (editingId) {
-      result = await db.from(config.table).update(payload).eq("id",editingId);
-    } else {
-      result = await db.from(config.table).insert(payload);
-    }
-
-    if (result.error) throw result.error;
-
-    closeForm();
-    await loadTable();
-    if (currentPage === "admissions" || currentPage === "students" ||
-        currentPage === "teachers" || currentPage === "classes") {
-      await loadDashboard();
-    }
-  } catch(error) {
-    showMessage(document.getElementById("formMessage"),error.message);
-  } finally {
-    saveButton.disabled = false;
-    saveButton.textContent = "Save Record";
-  }
+}else if(type==="textarea"){input=document.createElement("textarea");input.rows=3;}
+else{input=document.createElement("input");input.type=type;}
+input.name=name;input.id="f_"+name;input.required=!!required;
+if(row&&row[name]!==null&&row[name]!==undefined)input.value=row[name];
+else if(defaultValue!==undefined)input.value=defaultValue;
+wrap.appendChild(input);formFields.appendChild(wrap);
 });
-
-async function deleteRecord(id) {
-  if (!confirm("Are you sure you want to delete this record?")) return;
-
-  const config = modules[currentPage];
-  const {error} = await db.from(config.table).delete().eq("id",id);
-
-  if (error) {
-    alert("Delete failed: " + error.message);
-    return;
-  }
-
-  await loadTable();
-  await loadDashboard();
+recordModal.classList.remove("hidden");
 }
 
-async function updateAdmissionStatus(id,status) {
-  if (!confirm("Change admission status to " + status + "?")) return;
+function closeForm(){recordModal.classList.add("hidden");recordForm.reset();editingId=null;}
+addBtn.onclick=()=>openForm();
+cancelBtn.onclick=closeForm;
+searchInput.oninput=renderTable;
 
-  const {error} = await db.from("admissions").update({status}).eq("id",id);
-  if (error) {
-    alert(error.message);
-    return;
-  }
-  await loadTable();
-  await loadDashboard();
+recordForm.onsubmit=async e=>{
+e.preventDefault();const cfg=modules[currentPage],payload={};
+for(const f of cfg.fields){
+const [name,label,type="text",required=0]=f;
+const input=document.getElementById("f_"+name),v=input.value.trim();
+if(required&&!v){msg("formMessage",label+" is required.");input.focus();return;}
+if(v===""){payload[name]=null;continue;}
+if(type==="number"||type==="lookup"){
+const n=Number(v);if(!Number.isFinite(n)||n<0){msg("formMessage","Invalid value: "+label);return;}payload[name]=n;
+}else if(name==="is_active")payload[name]=v==="true";
+else payload[name]=v;
+}
+saveBtn.disabled=true;saveBtn.textContent="Saving...";
+try{
+const result=editingId?await db.from(cfg.table).update(payload).eq("id",editingId):await db.from(cfg.table).insert(payload);
+if(result.error)throw result.error;
+closeForm();await loadTable();await loadDashboard();
+}catch(error){msg("formMessage",error.message);}
+finally{saveBtn.disabled=false;saveBtn.textContent="Save Record";}
+};
+
+async function deleteRecord(id){
+if(!confirm("Are you sure you want to delete this record?"))return;
+const {error}=await db.from(modules[currentPage].table).delete().eq("id",id);
+if(error){alert("Delete failed: "+error.message);return;}
+await loadTable();await loadDashboard();
 }
 
-async function approveAdmission(row) {
-  if (row.status === "approved") {
-    alert("This admission is already approved.");
-    return;
-  }
+async function changeAdmission(id,status){
+if(!confirm("Change admission status to "+status+"?"))return;
+const {error}=await db.from("admissions").update({status}).eq("id",id);
+if(error){alert(error.message);return;}await loadTable();await loadDashboard();
+}
 
-  if (!confirm("Approve this admission and create a student record?")) return;
+async function approveAdmission(r){
+if(r.status==="approved"){alert("Already approved.");return;}
+if(!r.requested_class){alert("Edit this admission and select a class first.");return;}
+if(!confirm("Approve admission and create student record?"))return;
+const student={
+admission_number:"ADM-"+Date.now(),
+full_name:r.applicant_name,
+date_of_birth:r.date_of_birth,
+class_id:r.requested_class,
+parent_name:r.parent_name,
+parent_phone:r.parent_phone,
+admission_date:r.application_date||new Date().toISOString().slice(0,10),
+status:"active"
+};
+const {error:insertError}=await db.from("students").insert(student);
+if(insertError){alert("Student creation failed: "+insertError.message);return;}
+const {error:updateError}=await db.from("admissions").update({status:"approved"}).eq("id",r.id);
+if(updateError){alert("Student created but admission status update failed. Check this record before retrying: "+updateError.message);return;}
+alert("Admission approved and student record created.");await loadTable();await loadDashboard();
+}
 
-  if (!row.requested_class) {
-    alert("Please edit this admission and select a requested class first.");
-    return;
-  }
-
-  const admissionNumber = "ADM-" + Date.now();
-
-  const student = {
-    admission_number: admissionNumber,
-    full_name: row.applicant_name,
-    date_of_birth: row.date_of_birth,
-    class_id: row.requested_class,
-    parent_name: row.parent_name,
-    parent_phone: row.parent_phone,
-    admission_date: row.application_date || new Date().toISOString().slice(0,10),
-    status: "active"
-  };
-
-  const {error: insertError} = await db.from("students").insert(student);
-
-  if (insertError) {
-    alert("Student record was not created. Admission was not approved.\n" + insertError.message);
-    return;
-  }
-
-  const {error: updateError} = await db
-    .from("admissions")
-    .update({status:"approved"})
-    .eq("id",row.id);
-
-  if (updateError) {
-    alert("Student was created, but admission status could not be updated. Please check this admission before trying again.\n" + updateError.message);
-    return;
-  }
-
-  alert("Admission approved and student record created.");
-  await loadTable();
-  await loadDashboard();
+async function loadReports(){
+reportContent.innerHTML="<p>Loading reports...</p>";
+try{
+const [students,teachers,studentAttendance,teacherAttendance,fees,payroll,admissions,results]=await Promise.all([
+count("students"),count("teachers"),count("attendance"),count("teacher_attendance"),
+count("fee_records"),count("teacher_payroll"),count("admissions"),count("results")
+]);
+const {data:feeRows,error:feeError}=await db.from("fee_records").select("amount,paid_amount");
+if(feeError)throw feeError;
+const {data:payRows,error:payError}=await db.from("teacher_payroll").select("basic_salary,bonus,deductions,paid_amount");
+if(payError)throw payError;
+const sum=(arr,key)=>arr.reduce((s,r)=>s+(Number(r[key])||0),0);
+const totalFees=sum(feeRows,"amount"),collected=sum(feeRows,"paid_amount");
+const salary=sum(payRows,"basic_salary")+sum(payRows,"bonus")-sum(payRows,"deductions");
+const salaryPaid=sum(payRows,"paid_amount");
+const boxes=[
+["Students",students+" student records"],
+["Teachers",teachers+" teacher records"],
+["Admissions",admissions+" admission applications"],
+["Student Attendance",studentAttendance+" attendance records"],
+["Teacher Attendance",teacherAttendance+" attendance records"],
+["Fee Summary","Total fees: "+totalFees.toLocaleString()+" | Collected: "+collected.toLocaleString()+" | Remaining: "+(totalFees-collected).toLocaleString()],
+["Salary Summary","Payable: "+salary.toLocaleString()+" | Paid: "+salaryPaid.toLocaleString()+" | Remaining: "+(salary-salaryPaid).toLocaleString()],
+["Exam Results",results+" result records"]
+];
+reportContent.innerHTML="";
+boxes.forEach(([title,detail])=>{
+const box=document.createElement("div");box.className="report-box";
+const h=document.createElement("h3");h.textContent=title;
+const p=document.createElement("p");p.textContent=detail;
+box.append(h,p);reportContent.appendChild(box);
+});
+}catch(e){reportContent.textContent="Report error: "+e.message;}
 }
 
 checkSession();
