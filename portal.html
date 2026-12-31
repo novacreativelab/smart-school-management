@@ -1,51 +1,332 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart School | Admin Portal</title><link rel="stylesheet" href="style.css"><style>
-.portal-wrap{max-width:1120px;margin:55px auto;padding:0 22px}.panel{background:#fff;border:1px solid #e6e9ee;border-radius:18px;padding:24px;box-shadow:0 12px 35px #182b4210;margin-bottom:18px}.portal-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.portal-head h1{margin:0;font-size:clamp(27px,4vw,40px)}.muted{color:#718096}.login{max-width:470px;margin:55px auto}.field{display:grid;gap:7px;margin:13px 0}.field input,.field select,.field textarea{padding:13px;border:1px solid #dce2e9;border-radius:9px;font:inherit;width:100%;box-sizing:border-box}.btnx{border:0;border-radius:9px;padding:12px 18px;background:#167b69;color:white;font-weight:700;cursor:pointer}.btnx.secondary{background:#eaf2f0;color:#176c5d}.btnx.danger{background:#a63d3d}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tab{border:1px solid #dce2e9;background:#fff;border-radius:9px;padding:10px 15px;cursor:pointer}.tab.active{background:#153d37;color:white}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px}.stat{background:#f5f8f7;border-radius:13px;padding:17px}.stat b{display:block;font-size:27px;color:#153d37}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:12px;border-bottom:1px solid #edf0f2;font-size:14px}th{color:#52616d;background:#f7f9fa}.status{padding:5px 9px;border-radius:20px;background:#e6f5ed;color:#187044}.notice{padding:12px;border-radius:9px;background:#fff7e6;color:#79510b;margin:12px 0}.hidden{display:none!important}.actions{display:flex;gap:7px}.inline-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;margin:16px 0}@media(max-width:600px){.portal-wrap{margin:25px auto;padding:0 13px}.panel{padding:17px}}
-</style></head><body><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">S</span><span>SMART<span class="brand-light"> SCHOOL</span><small>ADMINISTRATION PORTAL</small></span></a><a class="nav-portal" href="index.html">← Website</a></header>
-<main class="portal-wrap"><section id="loginPanel" class="panel login"><div class="section-label">SECURE ACCESS</div><h1>Admin sign in</h1><p class="muted">Use the administrator account created in Supabase Authentication.</p><form id="loginForm"><label class="field">Email<input id="email" type="email" autocomplete="username" required></label><label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label><button class="btnx" type="submit">Sign in securely</button></form><p id="loginMsg" class="muted" role="status"></p></section>
-<section id="appPanel" class="hidden"><div class="panel portal-head"><div><div class="section-label">SCHOOL OVERVIEW</div><h1>Admin Dashboard</h1><p class="muted" id="welcome"></p></div><button id="logout" class="btnx secondary">Sign out</button></div><div id="msg" class="notice hidden"></div><div class="stats"><div class="stat">Students<b id="nStudents">—</b></div><div class="stat">Teachers<b id="nTeachers">—</b></div><div class="stat">Admissions<b id="nAdmissions">—</b></div><div class="stat">Classes<b id="nClasses">—</b></div></div>
-<div class="tabs"><button class="tab active" data-tab="students">Students</button><button class="tab" data-tab="admissions">Admissions</button><button class="tab" data-tab="teachers">Teachers</button><button class="tab" data-tab="classes">Classes</button></div>
-<section class="panel" id="studentsView"><div class="portal-head"><h2>Student records</h2><button class="btnx" id="refresh">Refresh data</button></div><form id="studentForm" class="inline-form"><label class="field">Admission No.<input name="admission_number" required></label><label class="field">Full name<input name="full_name" required></label><label class="field">Parent name<input name="parent_name"></label><label class="field">Parent phone<input name="parent_phone"></label><label class="field">Address<input name="address"></label><button class="btnx" type="submit">Add student</button></form><div class="tablewrap"><table><thead><tr><th>Admission No.</th><th>Student</th><th>Parent</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead><tbody id="studentsRows"></tbody></table></div></section>
-<section class="panel hidden" id="admissionsView"><h2>Admission applications</h2><div class="tablewrap"><table><thead><tr><th>Applicant</th><th>Parent</th><th>Phone</th><th>Class ID</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="admissionsRows"></tbody></table></div></section>
-<section class="panel hidden" id="teachersView"><h2>Teachers</h2><div class="tablewrap"><table><thead><tr><th>Name</th><th>Subject</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody id="teachersRows"></tbody></table></div></section>
-<section class="panel hidden" id="classesView"><h2>Classes</h2><div class="tablewrap"><table><thead><tr><th>Class</th><th>Section</th><th>Capacity</th></tr></thead><tbody id="classesRows"></tbody></table></div></section></section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script>
-const sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_PUBLISHABLE_KEY);const $=id=>document.getElementById(id);function say(t){$('msg').textContent=t;$('msg').classList.remove('hidden')}function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='Signing in…';const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}await showApp(data.user)});
-async function showApp(user) {
-    const { data: profile, error } = await sb
-        .from('profiles')
-        .select('id, full_name, email, role')
-        .eq('id', user.id)
-        .maybeSingle();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Management | Admin Portal</title>
 
-    if (error) {
-        $('loginMsg').textContent =
-            'Profile Error: ' + error.message;
-        console.error('Profile Error:', error);
-        return;
-    }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 
-    if (!profile) {
-        $('loginMsg').textContent =
-            'No profile found for logged-in user: ' + user.id;
-        return;
-    }
-
-    if (String(profile.role).trim().toLowerCase() !== 'admin') {
-        $('loginMsg').textContent =
-            'Role found: ' + profile.role;
-        return;
-    }
-
-    $('loginPanel').classList.add('hidden');
-    $('appPanel').classList.remove('hidden');
-
-    $('welcome').textContent =
-        'Signed in as ' + (profile.full_name || user.email);
-
-    await loadAll();
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f3f5fa;color:#20283b}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:flex;align-items:center;
+justify-content:center;padding:20px}
+.login-box{background:white;width:100%;max-width:410px;padding:35px;
+border-radius:14px;box-shadow:0 8px 35px #0001}
+.login-box h1{margin-bottom:8px;color:#172554}
+.login-box p{color:#64748b;margin-bottom:25px}
+input{width:100%;padding:13px;margin:9px 0 15px;
+border:1px solid #d8deea;border-radius:7px;font-size:15px}
+button{border:0;padding:12px 17px;border-radius:7px;
+background:#2457d6;color:white;cursor:pointer;font-weight:bold}
+button:hover{opacity:.9}
+#loginBtn{width:100%}
+.message{margin-top:15px;color:#c0392b;font-size:14px;line-height:1.5}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#172554;color:white;padding:25px 15px}
+.sidebar h2{font-size:20px;margin-bottom:30px;padding:0 10px}
+.navbtn{width:100%;text-align:left;margin:4px 0;
+background:transparent;color:#dbeafe;padding:13px}
+.navbtn.active,.navbtn:hover{background:#29447f}
+.main{flex:1;padding:28px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;
+gap:15px;margin-bottom:25px;flex-wrap:wrap}
+.topbar h1{font-size:25px}
+.logout{background:#dc3545}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+gap:16px;margin-bottom:25px}
+.card{background:white;padding:22px;border-radius:12px;
+box-shadow:0 3px 15px #00000009}
+.card p{color:#64748b;font-size:14px;margin-bottom:12px}
+.card h2{font-size:28px;color:#172554}
+.panel{background:white;padding:22px;border-radius:12px;
+box-shadow:0 3px 15px #00000009;overflow:hidden}
+.panel h2{margin-bottom:18px;font-size:19px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e8edf4;
+font-size:13px}
+th{background:#f5f7fb;color:#334155}
+.status{color:#64748b;padding:15px 0;font-size:14px}
+@media(max-width:700px){
+.layout{display:block}
+.sidebar{width:100%;padding:15px}
+.sidebar h2{margin-bottom:12px}
+.main{padding:17px}
+.navbtn{width:auto;display:inline-block}
 }
-async function loadAll(){await Promise.all([loadTable('students','studentsRows',['admission_number','full_name','parent_name','parent_phone','status']),loadTable('admissions','admissionsRows',['applicant_name','parent_name','parent_phone','requested_class','application_date','status']),loadTable('teachers','teachersRows',['full_name','subject','email','phone','status']),loadTable('classes','classesRows',['class_name','section','capacity'])]);for(const [table,id] of [['students','nStudents'],['teachers','nTeachers'],['admissions','nAdmissions'],['classes','nClasses']]){const {count,error}=await sb.from(table).select('*',{count:'exact',head:true});$(id).textContent=error?'—':count}}
-async function loadTable(table,target,cols){const {data,error}=await sb.from(table).select('*').order('id',{ascending:false}).limit(100);if(error){say(table+': '+error.message+' (check Supabase RLS policies)');return}$(target).innerHTML=(data||[]).map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+(table==='students'?'<td><button class="btnx danger" data-delete="'+r.id+'">Delete</button></td>':table==='admissions'?'<td><button class="btnx secondary" data-admit="'+r.id+'">Mark reviewed</button></td>':'')+'</tr>').join('')||'<tr><td colspan="8">No records found.</td></tr>'}
-$('studentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());row.status='active';const {error}=await sb.from('students').insert(row);if(error){say('Student save failed: '+error.message);return}e.target.reset();say('Student added successfully.');await loadAll()});document.addEventListener('click',async e=>{if(e.target.dataset.delete){if(!confirm('Delete this student record?'))return;const {error}=await sb.from('students').delete().eq('id',e.target.dataset.delete);if(error)say(error.message);else{say('Student deleted.');await loadAll()}}if(e.target.dataset.admit){const {error}=await sb.from('admissions').update({status:'reviewed'}).eq('id',e.target.dataset.admit);if(error)say(error.message);else{say('Application marked reviewed.');await loadAll()}}});$('refresh').onclick=loadAll;$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['students','admissions','teachers','classes'].forEach(t=>$(t+'View').classList.toggle('hidden',t!==b.dataset.tab))});sb.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user)});
-</script></body></html>
+</style>
+</head>
+
+<body>
+
+<div id="loginPanel" class="login-wrap">
+ <div class="login-box">
+  <h1>Admin Portal</h1>
+  <p>School Management System</p>
+
+  <form id="loginForm">
+   <label>Email Address</label>
+   <input type="email" id="email" required placeholder="Admin email">
+
+   <label>Password</label>
+   <input type="password" id="password" required placeholder="Password">
+
+   <button id="loginBtn" type="submit">Sign In</button>
+  </form>
+
+  <div id="loginMsg" class="message"></div>
+ </div>
+</div>
+
+<div id="appPanel" class="layout hidden">
+
+ <aside class="sidebar">
+  <h2>School Admin</h2>
+  <button class="navbtn active" data-table="dashboard">Dashboard</button>
+  <button class="navbtn" data-table="students">Students</button>
+  <button class="navbtn" data-table="admissions">Admissions</button>
+  <button class="navbtn" data-table="teachers">Teachers</button>
+  <button class="navbtn" data-table="classes">Classes</button>
+  <button class="navbtn" data-table="attendance">Attendance</button>
+  <button class="navbtn" data-table="fee_records">Fee Records</button>
+  <button class="navbtn" data-table="exams">Exams</button>
+  <button class="navbtn" data-table="results">Results</button>
+ </aside>
+
+ <main class="main">
+  <div class="topbar">
+   <div>
+    <h1 id="pageTitle">Dashboard</h1>
+    <p id="welcome" class="status"></p>
+   </div>
+   <button class="logout" id="logoutBtn">Logout</button>
+  </div>
+
+  <section id="dashboardSection">
+   <div class="cards">
+    <div class="card"><p>Total Students</p><h2 id="studentCount">-</h2></div>
+    <div class="card"><p>Total Admissions</p><h2 id="admissionCount">-</h2></div>
+    <div class="card"><p>Total Teachers</p><h2 id="teacherCount">-</h2></div>
+    <div class="card"><p>Total Classes</p><h2 id="classCount">-</h2></div>
+   </div>
+
+   <div class="panel">
+    <h2>Recent Admissions</h2>
+    <div id="recentAdmissions" class="status">Loading data...</div>
+   </div>
+  </section>
+
+  <section id="tableSection" class="panel hidden">
+   <h2 id="tableHeading">Records</h2>
+   <div id="tableStatus" class="status">Loading records...</div>
+   <div class="table-wrap" id="tableContainer"></div>
+  </section>
+
+ </main>
+</div>
+
+<script>
+const sb = window.supabase.createClient(
+ window.SUPABASE_URL,
+ window.SUPABASE_PUBLISHABLE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+function showLoginMessage(message){
+ $('loginMsg').textContent = message;
+}
+
+async function showApp(user){
+
+ $('loginMsg').textContent = 'Verifying administrator account...';
+
+ const {data:profile,error} = await sb
+  .from('profiles')
+  .select('id,full_name,email,role')
+  .eq('id',user.id)
+  .maybeSingle();
+
+ if(error){
+  showLoginMessage('Profile database error: '+error.message);
+  console.error(error);
+  return;
+ }
+
+ if(!profile){
+  showLoginMessage('No profile found for this account. User ID: '+user.id);
+  return;
+ }
+
+ if(String(profile.role || '').trim().toLowerCase() !== 'admin'){
+  showLoginMessage('Your account role is: '+profile.role+
+  '. Admin role is required.');
+  return;
+ }
+
+ $('loginPanel').classList.add('hidden');
+ $('appPanel').classList.remove('hidden');
+ $('welcome').textContent='Welcome, '+(profile.full_name || user.email);
+
+ await loadDashboard();
+}
+
+async function getCount(table){
+ const {count,error}=await sb
+  .from(table)
+  .select('*',{count:'exact',head:true});
+
+ if(error){
+  console.error(table,error);
+  return 'Error';
+ }
+ return count ?? 0;
+}
+
+async function loadDashboard(){
+
+ $('studentCount').textContent=await getCount('students');
+ $('admissionCount').textContent=await getCount('admissions');
+ $('teacherCount').textContent=await getCount('teachers');
+ $('classCount').textContent=await getCount('classes');
+
+ const {data,error}=await sb
+  .from('admissions')
+  .select('*')
+  .limit(5);
+
+ if(error){
+  $('recentAdmissions').textContent='Could not load admissions: '+error.message;
+  return;
+ }
+
+ renderTable(data || [],'recentAdmissions');
+}
+
+function renderTable(rows,target){
+
+ const container=$(target);
+
+ if(!rows.length){
+  container.innerHTML='<p class="status">No records found.</p>';
+  return;
+ }
+
+ const columns=Object.keys(rows[0]);
+
+ let html='<table><thead><tr>';
+ columns.forEach(col=>html+='<th>'+escapeHTML(col)+'</th>');
+ html+='</tr></thead><tbody>';
+
+ rows.forEach(row=>{
+  html+='<tr>';
+  columns.forEach(col=>{
+   let value=row[col];
+   if(value && typeof value==='object') value=JSON.stringify(value);
+   html+='<td>'+escapeHTML(value ?? '')+'</td>';
+  });
+  html+='</tr>';
+ });
+
+ html+='</tbody></table>';
+ container.innerHTML=html;
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ })[char]);
+}
+
+async function loadTable(table){
+
+ $('dashboardSection').classList.add('hidden');
+ $('tableSection').classList.remove('hidden');
+ $('tableHeading').textContent=table.replace('_',' ').toUpperCase();
+ $('tableStatus').textContent='Loading records...';
+ $('tableContainer').innerHTML='';
+
+ const {data,error}=await sb
+  .from(table)
+  .select('*')
+  .limit(100);
+
+ if(error){
+  $('tableStatus').textContent='Database error: '+error.message;
+  return;
+ }
+
+ $('tableStatus').textContent='Showing '+data.length+' records (maximum 100).';
+ renderTable(data,'tableContainer');
+}
+
+document.querySelectorAll('.navbtn').forEach(button=>{
+ button.addEventListener('click',async()=>{
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+
+  const table=button.dataset.table;
+
+  if(table==='dashboard'){
+   $('pageTitle').textContent='Dashboard';
+   $('dashboardSection').classList.remove('hidden');
+   $('tableSection').classList.add('hidden');
+   await loadDashboard();
+  }else{
+   $('pageTitle').textContent=table.replace('_',' ').toUpperCase();
+   await loadTable(table);
+  }
+ });
+});
+
+$('loginForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+
+ $('loginBtn').disabled=true;
+ $('loginBtn').textContent='Signing in...';
+ showLoginMessage('');
+
+ const {data,error}=await sb.auth.signInWithPassword({
+  email:$('email').value.trim(),
+  password:$('password').value
+ });
+
+ if(error){
+  showLoginMessage(error.message);
+ }else{
+  await showApp(data.user);
+ }
+
+ $('loginBtn').disabled=false;
+ $('loginBtn').textContent='Sign In';
+});
+
+$('logoutBtn').addEventListener('click',async()=>{
+ await sb.auth.signOut();
+ $('appPanel').classList.add('hidden');
+ $('loginPanel').classList.remove('hidden');
+ $('password').value='';
+ showLoginMessage('You have been logged out.');
+});
+
+sb.auth.getSession().then(({data,error})=>{
+ if(error){
+  showLoginMessage(error.message);
+  return;
+ }
+ if(data.session){
+  showApp(data.session.user);
+ }
+});
+</script>
+
+</body>
+</html>
