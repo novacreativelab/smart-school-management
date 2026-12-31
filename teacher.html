@@ -3,8 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Teacher Portal | Smart School</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#202b3c}
 header{background:#172554;color:white;padding:18px 25px;display:flex;justify-content:space-between;align-items:center}
@@ -25,31 +24,46 @@ th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb}
 th{background:#f8fafc}
 .hidden{display:none}
 #message{color:#dc2626;margin-top:12px}
-</style>
-</head>
-<body><header>
+.assignment-card{border:1px solid #e5e7eb;border-radius:9px;padding:16px;margin:12px 0}
+.assignment-card h3{margin:0 0 8px;color:#1e3a8a}
+.assignment-card p{margin:5px 0;color:#475569}
+.badge{display:inline-block;background:#dbeafe;color:#1e40af;padding:5px 10px;border-radius:20px;font-size:13px;margin:4px}
+</style></head><body><header>
 <h2>Smart School | Teacher Portal</h2>
 <button class="logout hidden" id="logoutBtn">Logout</button>
 </header><div class="container"><div class="card login" id="loginBox">
 <h2>Teacher Login</h2>
-<p>Login to access your teacher dashboard.</p>
-<label>Email Address</label>
+<p>Login to access your teacher dashboard.</p><label>Email Address</label>
 <input type="email" id="email" placeholder="Enter your email">
+
 <label>Password</label>
 <input type="password" id="password" placeholder="Enter your password">
+
 <button id="loginBtn" style="width:100%">Login</button>
+
 <p id="message"></p>
-</div><div id="dashboard" class="hidden">
-<div class="card">
+</div><div id="dashboard" class="hidden"><div class="card">
 <h2>Welcome, <span id="teacherName">Teacher</span></h2>
 <p>Your personal teacher dashboard.</p>
-</div><div class="grid">
-<div class="stat"><h3>Employee Code</h3><p id="employeeCode">-</p></div>
-<div class="stat"><h3>Subject</h3><p id="subject">-</p></div>
-<div class="stat"><h3>Account Status</h3><p id="status">-</p></div>
+</div><div class="grid"><div class="stat">
+<h3>Employee Code</h3>
+<p id="employeeCode">-</p>
+</div><div class="stat">
+<h3>Primary Subject</h3>
+<p id="subject">-</p>
+</div><div class="stat">
+<h3>Account Status</h3>
+<p id="status">-</p>
+</div><div class="stat">
+<h3>Assigned Classes</h3>
+<p id="classCount">0</p>
+</div></div><div class="card">
+<h2>My Classes & Subjects</h2>
+<p>Classes and subjects assigned by school administration.</p><div id="classesContainer">
+Loading classes...
+</div>
 </div><div class="card">
-<h2>My Profile</h2>
-<table>
+<h2>My Profile</h2><table>
 <tr><th>Name</th><td id="profileName">-</td></tr>
 <tr><th>Email</th><td id="profileEmail">-</td></tr>
 <tr><th>Phone</th><td id="profilePhone">-</td></tr>
@@ -57,11 +71,15 @@ th{background:#f8fafc}
 </table>
 </div><div class="card">
 <h2>My Attendance</h2>
-<p>Teacher attendance records</p>
-<div style="overflow-x:auto">
+<p>Teacher attendance records</p><div style="overflow-x:auto">
 <table>
-<thead><tr><th>Date</th><th>Status</th><th>Remarks</th></tr></thead>
-<tbody id="attendanceRows">
+<thead>
+<tr>
+<th>Date</th>
+<th>Status</th>
+<th>Remarks</th>
+</tr>
+</thead><tbody id="attendanceRows">
 <tr><td colspan="3">Loading attendance...</td></tr>
 </tbody>
 </table>
@@ -70,99 +88,208 @@ th{background:#f8fafc}
 </div><script>
 const SUPABASE_URL = "https://patoieriokgofuldetbv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OeIM3lcjX9qhlb8WQX1nrg_SS7erhXY";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
 
 const $ = id => document.getElementById(id);
 
 async function loadDashboard(user){
-  const {data:profile,error:profileError} = await db
-    .from("profiles")
-    .select("full_name,email,role")
-    .eq("id",user.id)
-    .single();
 
-  if(profileError || !profile || profile.role !== "teacher"){
-    throw new Error("Teacher profile nahi mila ya account ka role teacher nahi hai.");
-  }
+const {data:profile,error:profileError} = await db
+.from("profiles")
+.select("full_name,email,role")
+.eq("id",user.id)
+.single();
 
-  const {data:teacher,error:teacherError} = await db
-    .from("teachers")
-    .select("*")
-    .eq("user_id",user.id)
-    .single();
+if(profileError || !profile || profile.role !== "teacher"){
+throw new Error("Teacher profile nahi mila ya account ka role teacher nahi hai.");
+}
 
-  if(teacherError || !teacher){
-    throw new Error("Teacher record nahi mila. Admin se rabta karein.");
-  }
+const {data:teacher,error:teacherError} = await db
+.from("teachers")
+.select("*")
+.eq("user_id",user.id)
+.single();
 
-  $("teacherName").textContent = teacher.full_name || profile.full_name || "Teacher";
-  $("employeeCode").textContent = teacher.employee_code || "-";
-  $("subject").textContent = teacher.subject || "-";
-  $("status").textContent = teacher.status || "-";
-  $("profileName").textContent = teacher.full_name || profile.full_name || "-";
-  $("profileEmail").textContent = teacher.email || profile.email || "-";
-  $("profilePhone").textContent = teacher.phone || "-";
-  $("joiningDate").textContent = teacher.joining_date || "-";
+if(teacherError || !teacher){
+throw new Error("Teacher record nahi mila. Admin se rabta karein.");
+}
 
-  const {data:attendance,error:attendanceError} = await db
-    .from("teacher_attendance")
-    .select("attendance_date,status,remarks")
-    .eq("teacher_id",teacher.id)
-    .order("attendance_date",{ascending:false});
+$("teacherName").textContent = teacher.full_name || profile.full_name || "Teacher";
+$("employeeCode").textContent = teacher.employee_code || "-";
+$("subject").textContent = teacher.subject || "-";
+$("status").textContent = teacher.status || "-";
 
-  if(attendanceError){
-    $("attendanceRows").innerHTML =
-      '<tr><td colspan="3">Attendance access abhi configure nahi hai.</td></tr>';
-  }else if(!attendance || attendance.length===0){
-    $("attendanceRows").innerHTML =
-      '<tr><td colspan="3">Abhi attendance record available nahi hai.</td></tr>';
-  }else{
-    $("attendanceRows").innerHTML = attendance.map(a=>`
-      <tr>
-        <td>${a.attendance_date || "-"}</td>
-        <td>${a.status || "-"}</td>
-        <td>${a.remarks || "-"}</td>
-      </tr>`).join("");
-  }
+$("profileName").textContent = teacher.full_name || profile.full_name || "-";
+$("profileEmail").textContent = teacher.email || profile.email || "-";
+$("profilePhone").textContent = teacher.phone || "-";
+$("joiningDate").textContent = teacher.joining_date || "-";
 
-  $("loginBox").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  $("logoutBtn").classList.remove("hidden");
+// Load assigned classes and subjects
+
+const {data:assignments,error:assignmentError} = await db
+.from("teacher_classes")
+.select("id,subject,class_id,classes(class_name,section)")
+.eq("teacher_id",teacher.id)
+.order("id",{ascending:true});
+
+if(assignmentError){
+
+$("classesContainer").innerHTML =
+"<p>Classes load nahi ho sakin: " + escapeHTML(assignmentError.message) + "</p>";
+
+$("classCount").textContent = "0";
+
+}else if(!assignments || assignments.length === 0){
+
+$("classesContainer").innerHTML =
+"<p>Abhi aapko koi class ya subject assign nahi kiya gaya.</p>";
+
+$("classCount").textContent = "0";
+
+}else{
+
+const uniqueClasses = new Set(
+assignments.map(a => a.class_id)
+);
+
+$("classCount").textContent = uniqueClasses.size;
+
+$("classesContainer").innerHTML = assignments.map(a=>{
+
+const className = a.classes
+? a.classes.class_name || "Class"
+: "Class information unavailable";
+
+const section = a.classes && a.classes.section
+? "Section " + escapeHTML(a.classes.section)
+: "";
+
+return `
+<div class="assignment-card">
+<h3>${escapeHTML(className)}</h3>
+<p>${section}</p>
+<p><strong>Subject:</strong>
+<span class="badge">${escapeHTML(a.subject || "Not specified")}</span>
+</p>
+</div>
+`;
+
+}).join("");
+
+}
+
+// Load attendance
+
+const {data:attendance,error:attendanceError} = await db
+.from("teacher_attendance")
+.select("attendance_date,status,remarks")
+.eq("teacher_id",teacher.id)
+.order("attendance_date",{ascending:false});
+
+if(attendanceError){
+
+$("attendanceRows").innerHTML =
+'<tr><td colspan="3">Attendance access abhi configure nahi hai.</td></tr>';
+
+}else if(!attendance || attendance.length===0){
+
+$("attendanceRows").innerHTML =
+'<tr><td colspan="3">Abhi attendance record available nahi hai.</td></tr>';
+
+}else{
+
+$("attendanceRows").innerHTML = attendance.map(a=>`
+<tr>
+<td>${escapeHTML(a.attendance_date || "-")}</td>
+<td>${escapeHTML(a.status || "-")}</td>
+<td>${escapeHTML(a.remarks || "-")}</td>
+</tr>
+`).join("");
+
+}
+
+$("loginBox").classList.add("hidden");
+$("dashboard").classList.remove("hidden");
+$("logoutBtn").classList.remove("hidden");
+
+}
+
+function escapeHTML(value){
+
+return String(value ?? "").replace(/[&<>"']/g,function(char){
+
+return {
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#039;"
+}[char];
+
+});
+
 }
 
 async function checkSession(){
-  const {data:{session}} = await db.auth.getSession();
-  if(session){
-    try{
-      await loadDashboard(session.user);
-    }catch(e){
-      $("message").textContent=e.message;
-    }
-  }
+
+const {data:{session}} = await db.auth.getSession();
+
+if(session){
+
+try{
+
+await loadDashboard(session.user);
+
+}catch(e){
+
+$("message").textContent = e.message;
+
+}
+
+}
+
 }
 
 $("loginBtn").addEventListener("click",async()=>{
-  $("message").textContent="Logging in...";
-  const email=$("email").value.trim();
-  const password=$("password").value;
 
-  const {data,error}=await db.auth.signInWithPassword({email,password});
+$("message").textContent = "Logging in...";
 
-  if(error){
-    $("message").textContent=error.message;
-    return;
-  }
+const email = $("email").value.trim();
+const password = $("password").value;
 
-  try{
-    await loadDashboard(data.user);
-  }catch(e){
-    $("message").textContent=e.message;
-  }
+const {data,error} = await db.auth.signInWithPassword({
+email,
+password
+});
+
+if(error){
+
+$("message").textContent = error.message;
+return;
+
+}
+
+try{
+
+await loadDashboard(data.user);
+
+}catch(e){
+
+$("message").textContent = e.message;
+
+}
+
 });
 
 $("logoutBtn").addEventListener("click",async()=>{
-  await db.auth.signOut();
-  location.reload();
+
+await db.auth.signOut();
+location.reload();
+
 });
 
 checkSession();
