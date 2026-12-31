@@ -11,7 +11,40 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script>
 const sb=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_PUBLISHABLE_KEY);const $=id=>document.getElementById(id);function say(t){$('msg').textContent=t;$('msg').classList.remove('hidden')}function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='Signing in…';const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}await showApp(data.user)});
-async function showApp(user){const {data:profile,error}=await sb.from('profiles').select('full_name,role').eq('id',user.id).single();if(error||!profile||profile.role!=='admin'){await sb.auth.signOut();$('loginMsg').textContent='Access denied: this account is not assigned the admin role.';return}$('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('welcome').textContent='Signed in as '+(profile.full_name||user.email);await loadAll()}
+async function showApp(user) {
+    const { data: profile, error } = await sb
+        .from('profiles')
+        .select('id, full_name, email, role')
+        .eq('id', user.id)
+        .maybeSingle();
+
+    if (error) {
+        $('loginMsg').textContent =
+            'Profile Error: ' + error.message;
+        console.error('Profile Error:', error);
+        return;
+    }
+
+    if (!profile) {
+        $('loginMsg').textContent =
+            'No profile found for logged-in user: ' + user.id;
+        return;
+    }
+
+    if (String(profile.role).trim().toLowerCase() !== 'admin') {
+        $('loginMsg').textContent =
+            'Role found: ' + profile.role;
+        return;
+    }
+
+    $('loginPanel').classList.add('hidden');
+    $('appPanel').classList.remove('hidden');
+
+    $('welcome').textContent =
+        'Signed in as ' + (profile.full_name || user.email);
+
+    await loadAll();
+}
 async function loadAll(){await Promise.all([loadTable('students','studentsRows',['admission_number','full_name','parent_name','parent_phone','status']),loadTable('admissions','admissionsRows',['applicant_name','parent_name','parent_phone','requested_class','application_date','status']),loadTable('teachers','teachersRows',['full_name','subject','email','phone','status']),loadTable('classes','classesRows',['class_name','section','capacity'])]);for(const [table,id] of [['students','nStudents'],['teachers','nTeachers'],['admissions','nAdmissions'],['classes','nClasses']]){const {count,error}=await sb.from(table).select('*',{count:'exact',head:true});$(id).textContent=error?'—':count}}
 async function loadTable(table,target,cols){const {data,error}=await sb.from(table).select('*').order('id',{ascending:false}).limit(100);if(error){say(table+': '+error.message+' (check Supabase RLS policies)');return}$(target).innerHTML=(data||[]).map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+(table==='students'?'<td><button class="btnx danger" data-delete="'+r.id+'">Delete</button></td>':table==='admissions'?'<td><button class="btnx secondary" data-admit="'+r.id+'">Mark reviewed</button></td>':'')+'</tr>').join('')||'<tr><td colspan="8">No records found.</td></tr>'}
 $('studentForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const row=Object.fromEntries(f.entries());row.status='active';const {error}=await sb.from('students').insert(row);if(error){say('Student save failed: '+error.message);return}e.target.reset();say('Student added successfully.');await loadAll()});document.addEventListener('click',async e=>{if(e.target.dataset.delete){if(!confirm('Delete this student record?'))return;const {error}=await sb.from('students').delete().eq('id',e.target.dataset.delete);if(error)say(error.message);else{say('Student deleted.');await loadAll()}}if(e.target.dataset.admit){const {error}=await sb.from('admissions').update({status:'reviewed'}).eq('id',e.target.dataset.admit);if(error)say(error.message);else{say('Application marked reviewed.');await loadAll()}}});$('refresh').onclick=loadAll;$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['students','admissions','teachers','classes'].forEach(t=>$(t+'View').classList.toggle('hidden',t!==b.dataset.tab))});sb.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user)});
